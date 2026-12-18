@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toolkit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🧰 Toolkit</h1>
+  <div id="status" class="status">Memuat…</div>
+  <div id="envinfo"></div>
+</header>
+
+<nav>
+  <button class="tab active" data-tab="pixel">Pixel</button>
+  <button class="tab" data-tab="apps">Bloat</button>
+  <button class="tab" data-tab="preset">Preset</button>
+  <button class="tab" data-tab="manual">Manual</button>
+  <button class="tab" data-tab="restore">Pulihkan</button>
+  <button class="tab" data-tab="info">Info</button>
+</nav>
+
+<main>
+  <!-- TAB PIXEL -->
+  <section id="tab-pixel" class="tabpane active">
+    <div id="pd-status">Memuat...</div>
+    <p class="warn" style="font-size:11px">⚠️ Menyuntik proses game — risiko anti-cheat ban. Gunakan akun cadangan.</p>
+    <div class="toolbar">
+      <label style="flex:1;font-size:13px;color:var(--muted)">Master aktif</label>
+      <label class="switch"><input type="checkbox" id="pd-enabled"><span class="sl"></span></label>
+    </div>
+    <h3>Preset bawaan</h3>
+    <div id="preset-cards"></div>
+    <h3>Game custom</h3>
+    <div id="custom-cards"></div>
+    <input type="text" id="pd-newpkg" placeholder="com.nama.game" autocomplete="off" spellcheck="false">
+    <button id="btn-addpkg">+ Tambah game</button>
+    <div class="toolbar" style="margin-top:12px">
+      <button id="btn-pd-save" class="btn">Simpan</button>
+      <button id="btn-pd-reload" class="btn">Muat ulang</button>
+    </div>
+    <p class="muted" style="font-size:11px">Perubahan berlaku setelah game di-restart (bukan reboot HP).</p>
+    <div id="pd-manual">
+      <b style="font-size:13px">Cara manual</b><span id="pd-manualmsg" class="note muted" style="font-size:11px"></span>
+      <textarea id="pd-cfgtext" spellcheck="false"></textarea>
+      <button id="btn-copy-cfg">Salin config</button>
+    </div>
+  </section>
+
+  <!-- TAB BLOAT -->
+  <section id="tab-apps" class="tabpane">
+    <div class="toolbar">
+      <input id="app-search" type="text" class="search" placeholder="Cari paket…" autocomplete="off" spellcheck="false">
+      <button id="btn-refresh" class="btn">Muat ulang</button>
+    </div>
+    <div class="toolbar"><span id="apps-count" class="muted"></span></div>
+    <div id="apps-list" class="list"></div>
+  </section>
+
+  <!-- TAB PRESET BLOAT -->
+  <section id="tab-preset" class="tabpane">
+    <div class="toolbar">
+      <input id="preset-search" type="text" class="search" placeholder="Cari preset…" autocomplete="off" spellcheck="false">
+      <select id="preset-cat" class="search">
+        <option value="">Semua kategori</option>
+        <option value="samsung">Samsung</option>
+        <option value="google">Google</option>
+        <option value="other">Facebook/Microsoft/dll</option>
+      </select>
+    </div>
+    <div class="toolbar">
+      <button id="btn-preset-safe" class="btn">Hapus semua preset aman (terpasang)</button>
+      <span id="preset-count" class="muted"></span>
+    </div>
+    <p class="muted">Badge <span class="badge">risky</span> = bisa mengganggu fitur (detail di tab Info). Hanya paket terpasang yang ditampilkan.</p>
+    <div id="preset-list" class="list"></div>
+  </section>
+
+  <!-- TAB MANUAL BLOAT -->
+  <section id="tab-manual" class="tabpane">
+    <h2>Hapus paket manual</h2>
+    <p class="muted">Ketik nama paket persis (contoh: <code>com.samsung.android.voc</code>).</p>
+    <input id="manual-pkg" type="text" placeholder="com.paket.bloat" autocomplete="off" spellcheck="false">
+    <select id="manual-method">
+      <option value="pm">pm uninstall (instan, restore mudah)</option>
+      <option value="overlay">overlay /system (perlu reboot)</option>
+    </select>
+    <button id="btn-manual-delete" class="btn danger">Hapus</button>
+    <div id="manual-result" class="result"></div>
+  </section>
+
+  <!-- TAB PULIHKAN -->
+  <section id="tab-restore" class="tabpane">
+    <h2>Yang sudah dihapus</h2>
+    <div class="toolbar">
+      <button id="btn-restore-all" class="btn">Pulihkan semua</button>
+      <button id="btn-removed-refresh" class="btn">Muat ulang</button>
+    </div>
+    <div id="removed-list" class="list"></div>
+  </section>
+
+  <!-- TAB INFO -->
+  <section id="tab-info" class="tabpane">
+    <h2>Bloat: cara kerja</h2>
+    <p><b>pm uninstall</b>: paket di-uninstall untuk user 0. Ikon hilang instan, APK masih di /system. Restore: <code>cmd package install-existing</code>.</p>
+    <p><b>overlay</b>: folder APK di /system diganti folder kosong modul (file <code>.replace</code>). APK hilang beneran dari /system setelah reboot. /system asli <b>tidak pernah ditulis</b> — uninstall modul = semua kembali.</p>
+    <p class="warn">Menghapus paket sistem yang salah bisa bootloop. Paket krusial diblokir otomatis. Bootloop? Recovery → Magisk → Modules → disable/uninstall Toolkit.</p>
+    <h2>Pixel: cara kerja</h2>
+    <p>Hook GLES via Zygisk membuat render game jadi burik (pixelation) — bukan downscale layar. Config: <code>/data/adb/modules/toolkit/config.prop</code>. Level 1-5, mode <code>filter</code> (aman/efisien) atau <code>texture</code> (agresif).</p>
+    <p class="warn">Risiko anti-cheat ban. Gunakan akun cadangan.</p>
+    <h2>Panel manual (kalau WebUI gagal)</h2>
+    <div id="manual-panel"></div>
+  </section>
+</main>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <h3 id="modal-title"></h3>
+    <p id="modal-text"></p>
+    <div class="modal-actions">
+      <button id="modal-cancel" class="btn">Batal</button>
+      <button id="modal-ok" class="btn danger">Ya, lanjut</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="presets.js"></script>
+<script src="pd-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
