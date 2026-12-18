@@ -20,7 +20,7 @@ jobs:
           g++ -std=c++14 -I jni tests/test_parse.cpp -o /tmp/test_parse && /tmp/test_parse
       - name: Test logika WebUI pixel (node)
         run: node tests/test-core.js
-      - name: Test suite Toolkit (node: struktur + applier + ndk-build + zip)
+      - name: "Test suite Toolkit (node: struktur + applier + ndk-build + zip)"
         run: node tests/run.js
       - name: Build zip modul (ndk-build via build.sh)
         run: sh build.sh
