@@ -1,0 +1,6 @@
+id=toolkit
+name=Toolkit
+version=v1.0.0
+versionCode=1
+author=zallxdpe
+description=All-in-one: BloatKiller (hapus bloatware systemless: pm --user 0 + overlay /system, preset Samsung OneUI, restore massal) + PixelDown (pixelation GLES via Zygisk untuk PUBG/Free Fire/ML + game custom, level 1-5, mode filter/texture). Satu WebUI. Risiko: salah hapus paket bisa bootloop; pixel menyuntik proses game, ada risiko anti-cheat ban. Gunakan akun cadangan.
