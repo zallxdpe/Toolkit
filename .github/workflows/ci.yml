@@ -1,0 +1,36 @@
+name: CI
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NDK_DIR: ${{ github.workspace }}/android-ndk-r27c
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install NDK
+        run: |
+          wget -q https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          unzip -q android-ndk-r27c-linux.zip
+      - name: Test parser native (host g++)
+        run: |
+          g++ -std=c++14 -I jni tests/test_parse.cpp -o /tmp/test_parse && /tmp/test_parse
+      - name: Test logika WebUI pixel (node)
+        run: node tests/test-core.js
+      - name: Test suite Toolkit (node: struktur + applier + ndk-build + zip)
+        run: node tests/run.js
+      - name: Build zip modul (ndk-build via build.sh)
+        run: sh build.sh
+      - name: Verifikasi ELF libpixel_down.so (arm32 + arm64)
+        run: |
+          for f in build/module/lib/*/libpixel_down.so; do
+            "$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h "$f" \
+              | grep -E 'Machine|Type:' | sed "s|^|$(basename $(dirname $f)): |"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Toolkit-v1.0.0
+          path: release/Toolkit-v1.0.0.zip
