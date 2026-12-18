@@ -1,0 +1,17 @@
+# Pixel Downgrader v2 - config default
+# enabled: master switch seluruh modul
+enabled=1
+# Preset bawaan
+com.tencent.igfit=1
+com.tencent.igfit.level=2
+com.tencent.igfit.mode=filter
+com.dts.freefireth=1
+com.dts.freefireth.level=2
+com.dts.freefireth.mode=filter
+com.mobile.legends=1
+com.mobile.legends.level=2
+com.mobile.legends.mode=filter
+# Game custom ditambahkan lewat WebUI akan disimpan di sini, contoh:
+# com.mygame.pkg=1
+# com.mygame.pkg.level=3
+# com.mygame.pkg.mode=texture
