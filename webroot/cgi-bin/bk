@@ -1,0 +1,110 @@
+#!/system/bin/sh
+# ============================================================
+# BloatKiller CGI endpoint (dijalankan root oleh busybox httpd)
+# Hanya listen 127.0.0.1:8083 + token 256-bit di
+# /data/adb/bloatkiller/token (chmod 600).
+# ============================================================
+MODDIR=/data/adb/modules/bloatkiller
+BKDIR=/data/adb/bloatkiller
+APPLIER=$MODDIR/scripts/bk_applier.sh
+
+json_escape() { sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+
+qget() { # $1 = key -> nilai query terakhir utk key tsb
+  printf '%s' "$QUERY_STRING" | tr '&' '\n' | grep "^$1=" | tail -n 1 | cut -d= -f2-
+}
+
+out() {
+  printf 'Content-Type: application/json\r\n'
+  printf 'Access-Control-Allow-Origin: *\r\n'
+  printf 'Cache-Control: no-store\r\n'
+  printf '\r\n'
+  printf '%s\n' "$1"
+}
+
+
+reply_err() { out "{\"ok\":false,\"error\":\"$(printf '%s' "$1" | json_escape)\"}"; }
+
+# ---- auth token ----
+TOKEN_FILE=$BKDIR/token
+Q_TOK=$(qget t)
+if [ ! -f "$TOKEN_FILE" ] || [ -z "$Q_TOK" ] || [ "$Q_TOK" != "$(cat "$TOKEN_FILE")" ]; then
+  reply_err "token tidak valid. Buka WebUI dari Magisk app."
+  exit 0
+fi
+
+pkg=$(qget pkg)
+method=$(qget method)
+
+# validasi charset paket (tanpa perlu URL-decode)
+if [ -n "$pkg" ] && ! echo "$pkg" | grep -qE '^[A-Za-z0-9._]{3,120}$'; then
+  reply_err "nama paket tidak valid"
+  exit 0
+fi
+
+case "$(qget action)" in
+  status)
+    COUNT=$(grep -c . "$BKDIR/removed.tsv" 2>/dev/null || echo 0)
+    out "{\"ok\":true,\"daemon\":true,\"removed\":$COUNT,\"android\":\"$(getprop ro.build.version.release)\",\"model\":\"$(getprop ro.product.model)\"}"
+    ;;
+  info)
+    BL="[]"
+    if [ -f "$MODDIR/scripts/bk_blacklist.txt" ]; then
+      BL=$(grep -v '^#' "$MODDIR/scripts/bk_blacklist.txt" | grep . | sed 's/^/"/;s/$/"/' | paste -sd, - )
+      BL="[$BL]"
+    fi
+    out "{\"ok\":true,\"blacklist\":$BL}"
+    ;;
+  list)
+    # pm list packages -s -f -> package:/path/apk=pkg  (hanya paket sistem)
+    body=$(pm list packages -s -f 2>/dev/null | sed -n 's/^package:\([^=]*\)=\(.*\)$/\1\t\2/p' | while IFS="$(printf '\t')" read -r path p; do
+      case "$path" in
+        /system/*) loc="system" ;;
+        /product/*|/system_ext/*|/vendor/*) loc="other" ;;
+        /data/*) loc="data" ;;
+        *) loc="other" ;;
+      esac
+      printf '{"p":"%s","path":"%s","loc":"%s"},' "$(printf '%s' "$p" | json_escape)" "$(printf '%s' "$path" | json_escape)" "$loc"
+    done)
+    body=${body%,}
+    out "{\"ok\":true,\"packages\":[$body]}"
+    ;;
+  removed)
+    body=$(sed -n 's/^\([^\t]*\)\t\([^\t]*\)\t\([^\t]*\)\t\([^\t]*\)$/{"p":"\1","method":"\2","rel":"\3","ts":\4},/p' "$BKDIR/removed.tsv" 2>/dev/null)
+    body=${body%,}
+    out "{\"ok\":true,\"removed\":[$body]}"
+    ;;
+  delete)
+    [ -n "$pkg" ] || { reply_err "pkg kosong"; exit 0; }
+    case "$method" in pm|overlay) ;; *) reply_err "method harus pm atau overlay"; exit 0 ;; esac
+    if res=$("$APPLIER" delete "$method" "$pkg" 2>&1); then
+      out "{\"ok\":true,\"action\":\"delete\",\"pkg\":\"$pkg\",\"method\":\"$method\"$( [ "$method" = overlay ] && printf ',"reboot":true')}"
+    else
+      code=$?
+      reply_err "hapus gagal (exit $code): $res"
+    fi
+    ;;
+  restore)
+    [ -n "$pkg" ] || { reply_err "pkg kosong"; exit 0; }
+    if res=$("$APPLIER" restore "$pkg" 2>&1); then
+      out "{\"ok\":true,\"action\":\"restore\",\"pkg\":\"$pkg\"}"
+    else
+      code=$?
+      reply_err "restore gagal (exit $code): $res"
+    fi
+    ;;
+  restore_all)
+    if res=$("$APPLIER" restore_all 2>&1); then
+      out "{\"ok\":true,\"action\":\"restore_all\"}"
+    else
+      reply_err "beberapa restore gagal: $res"
+    fi
+    ;;
+  reapply)
+    "$APPLIER" reapply_overlay >/dev/null 2>&1
+    out '{"ok":true,"action":"reapply_overlay"}'
+    ;;
+  *)
+    reply_err "action tidak dikenal"
+    ;;
+esac
